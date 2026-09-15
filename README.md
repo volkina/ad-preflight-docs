@@ -2,12 +2,12 @@
 
 <img src="https://ad-preflight.com/demo.gif?v=3" alt="Ad-Preflight validating and auto-fixing an HTML5 ad, then unlocking the Pro Deep Audit" width="600" />
 
-▶ [Watch the full Deep Audit walkthrough](https://ad-preflight.com/#demo-video) (36s, on ad-preflight.com)
+▶ [Watch the full Deep Audit walkthrough](https://ad-preflight.com/cli#walkthrough) (36s, on ad-preflight.com)
 
 **Stop getting HTML5 ads rejected.** Validate, auto-fix, and package creatives before you upload - works with any platform that accepts HTML5 ads.
 
 > ### 🔒 Everything runs on your machine
-> **Creatives are never uploaded.** No portals, no accounts, no NDA risk. Every validation, auto-fix and package step is local - and so is the Pro Deep Audit, which drives a headless browser on your own computer.
+> **Creatives are never uploaded.** No portals, no accounts. Every validation, auto-fix and package step is local - and so is the Pro Deep Audit, which drives a headless browser on your own computer.
 
 **Works with:** Google Ads · DV360 · Doubleclick · Sizmek · Adform · and any platform following IAB HTML5 ad standards
 
@@ -49,6 +49,7 @@ With `--fix`, originals are backed up to `{folder}_original.zip` so nothing is l
 
 | Use case | How | Guide |
 |----------|-----|-------|
+| **Desktop app** | Drop a folder in a window - no terminal, no Node, same verdicts | [Desktop app](docs/DESKTOP.md) |
 | **Terminal** | `npx @ad-preflight/cli package ./ad --fix` - human-friendly output with optional browser preview | [CLI guide](docs/CLI.md) |
 | **CI/CD** | `npx @ad-preflight/cli package ./ad --json` - single JSON on stdout, exit codes 0/1/2/3, auto machine mode | [CI/CD guide](docs/CI-CD.md) |
 | **AI agents (Cursor / MCP)** | `validate_ad_creative` tool - agents validate and fix ads without leaving the editor | [MCP setup](docs/MCP.md) |
@@ -140,6 +141,7 @@ For pipeline setup, see the [CI/CD guide](docs/CI-CD.md). For Cursor/MCP, see [M
 
 ## Documentation
 
+- [Desktop app](docs/DESKTOP.md) - Install, licence and seats, Deep Audit, reports
 - [CLI guide](docs/CLI.md) - Commands, options, examples, local preview
 - [Deep Audit (Pro)](docs/DEEP.md) - What `--deep` checks, install, reports, troubleshooting
 - [CI/CD guide](docs/CI-CD.md) - Machine mode, exit codes, JSON schema, pipeline examples
