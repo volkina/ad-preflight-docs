@@ -52,7 +52,7 @@ With `--fix`, originals are backed up to `{folder}_original.zip` so nothing is l
 | **Desktop app** | Drop a folder in a window - no terminal, no Node, same verdicts | [Desktop app](docs/DESKTOP.md) |
 | **Terminal** | `npx @ad-preflight/cli package ./ad --fix` - human-friendly output with optional browser preview | [CLI guide](docs/CLI.md) |
 | **CI/CD** | `npx @ad-preflight/cli package ./ad --json` - single JSON on stdout, exit codes 0/1/2/3, auto machine mode | [CI/CD guide](docs/CI-CD.md) |
-| **AI agents (Cursor / MCP)** | `validate_ad_creative` tool - agents validate and fix ads without leaving the editor | [MCP setup](docs/MCP.md) |
+| **AI agents (MCP)** | `npx -y @ad-preflight/cli mcp` - Cursor, Claude Desktop and other MCP clients validate, fix and package ads through the `validate_ad_creative` tool | [MCP server](docs/MCP.md) |
 
 Same validation logic everywhere. Output adapts automatically: human-friendly in a TTY, machine-readable JSON when piped or with `--json`.
 
@@ -135,7 +135,7 @@ npx @ad-preflight/cli package ./ad
 `npx @ad-preflight/cli` works with either install - and with none at all (npx fetches
 the package on first use).
 
-For pipeline setup, see the [CI/CD guide](docs/CI-CD.md). For Cursor/MCP, see [MCP setup](docs/MCP.md). For Pro runtime validation, see [Deep Audit](docs/DEEP.md).
+For pipeline setup, see the [CI/CD guide](docs/CI-CD.md). For MCP clients, see [MCP server](docs/MCP.md). For Pro runtime validation, see [Deep Audit](docs/DEEP.md).
 
 ---
 
@@ -145,7 +145,7 @@ For pipeline setup, see the [CI/CD guide](docs/CI-CD.md). For Cursor/MCP, see [M
 - [CLI guide](docs/CLI.md) - Commands, options, examples, local preview
 - [Deep Audit (Pro)](docs/DEEP.md) - What `--deep` checks, install, reports, troubleshooting
 - [CI/CD guide](docs/CI-CD.md) - Machine mode, exit codes, JSON schema, pipeline examples
-- [MCP setup](docs/MCP.md) - Config, `validate_ad_creative` tool, Cursor examples
+- [MCP server](docs/MCP.md) - Client config, `validate_ad_creative` tool, examples, what stays local
 
 ---
 
