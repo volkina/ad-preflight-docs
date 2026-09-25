@@ -154,8 +154,9 @@ validate-ad:
 ### With auto-fix in CI
 
 ```bash
-npx -y @ad-preflight/cli package ./ad --fix --json > result.json
+npx -y @ad-preflight/cli package ./ad --fix --click-url "$LANDING_URL" --json > result.json
 # Produces compliance_ad.zip (fixed) and ad_original.zip (backup)
+# --click-url is only needed if a creative has no click handler; without it that size fails
 # Upload compliance_ad.zip as your build artifact
 ```
 
@@ -170,6 +171,7 @@ All [CLI options](CLI.md) work in machine mode. Common CI flags:
 | `--json` | Machine-readable output (default: compact) |
 | `--json=pretty` | Pretty-printed JSON (easier to read in logs) |
 | `--fix` | Auto-fix issues and produce upload-ready ZIP |
+| `--click-url <url>` | With `--fix`: click-through URL for a creative with no click handler (exit code `2` if not an `http(s)` URL) |
 | `--type amp` | Validate as AMP ad (600KB limit) |
 | `--strict-dimensions` | Fail on non-IAB dimensions instead of warning |
 | `--deep` | Headless browser validation (Pro license required) |

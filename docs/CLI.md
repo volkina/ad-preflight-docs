@@ -58,7 +58,8 @@ This is the core command. It validates the ad creative, reports issues, and prod
 
 | Flag | Description |
 |------|-------------|
-| `--fix` | Auto-fix issues (click handler, HTTPS, ad.size meta). Backs up originals to `{folder}_original.zip` |
+| `--fix` | Auto-fix issues (HTTPS, ad.size meta, page margin; a click handler with `--click-url`). Backs up originals to `{folder}_original.zip` |
+| `--click-url <url>` | With `--fix`: where a click goes, for a creative with no click handler. A clickTag is only added with this - without it that size fails. Must be an `http(s)` URL |
 | `--type <type>` | Ad type: `standard` (default), `amp`, `app` |
 | `--strict-dimensions` | Fail on non-IAB dimensions (default: warn only) |
 | `--deep` | Run the ad in a headless browser: JS errors, CPU, network, visual, animation and behavior checks (Pro - see [Deep Audit](DEEP.md)) |
@@ -71,10 +72,23 @@ This is the core command. It validates the ad creative, reports issues, and prod
 ### How `--fix` works
 
 1. Zips the folder as-is to `{folder}_original.zip` (your backup)
-2. Applies fixes on disk (injects click handler, ad.size meta, converts HTTP to HTTPS)
+2. Applies fixes on disk (ad.size meta, HTTP to HTTPS, page margin reset, and a click handler when `--click-url` is given)
 3. Zips the fixed result as `compliance_{folder}.zip` (upload-ready)
 
 You keep the backup. The compliance ZIP is what you upload.
+
+**A missing click handler needs a click-through URL.** `--fix` used to inject a clickTag
+pointing at `about:blank`, which passed the check and sent every click nowhere. Now it adds
+one only when you say where clicks go:
+
+```bash
+npx @ad-preflight/cli package ./my-ad --fix --click-url https://brand.example/landing
+```
+
+Without `--click-url`, that size stays failed with *"a click-through URL is needed to add
+one"*. Google Ads and CM360 replace the clickTag with the landing page you set on the
+platform when they serve the ad; the URL you give is what every other platform, and the
+local preview, actually opens.
 
 ---
 
@@ -84,6 +98,7 @@ You keep the backup. The compliance ZIP is what you upload.
 |------|---------|
 | Validate only | `npx @ad-preflight/cli package ./my-ad` |
 | Validate and auto-fix | `npx @ad-preflight/cli package ./my-ad --fix` |
+| Auto-fix, adding a missing clickTag | `npx @ad-preflight/cli package ./my-ad --fix --click-url https://brand.example/landing` |
 | AMP ad | `npx @ad-preflight/cli package ./amp-ad --type amp --fix` |
 | App campaign | `npx @ad-preflight/cli package ./app-ad --type app` |
 | Strict IAB dimensions | `npx @ad-preflight/cli package ./my-ad --strict-dimensions` |

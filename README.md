@@ -18,12 +18,12 @@
 ## Quick start
 
 ```bash
-npx @ad-preflight/cli package ./my-ad --fix
+npx @ad-preflight/cli package ./my-ad --fix --click-url https://brand.example/landing
 ```
 
 ```
 ✔ Ad validated
-✔ Auto-fixed: clickTag injected, ad.size meta added
+✔ Auto-fixed: clickTag added (brand.example/landing), ad.size meta added
 ✔ Zip created: compliance_my-ad.zip (48 KB - under 150 KB limit)
 ✔ Original backed up: my-ad_original.zip
 ```
@@ -35,10 +35,12 @@ npx @ad-preflight/cli package ./my-ad --fix
 | Validation check | Auto-fix (`--fix`) |
 |---|---|
 | Missing or incorrect `<meta name="ad.size">` | ✅ Injects from CSS dimensions |
-| Missing click handler (clickTag, Enabler API, Exit API) | ✅ Injects clickTag variable |
+| Missing click handler (clickTag, Enabler API, Exit API) | ✅ With `--click-url <url>`: adds a clickTag pointing there. Without a URL the size fails - a click that goes nowhere is not a fix |
+| Page margin not reset (the ad sits 8px off and is clipped in the slot) | ✅ Adds `html,body{margin:0}` |
 | HTTP references (rejected by ad platforms) | ✅ Converts to HTTPS |
 | Bundle exceeds size limit (150KB / 600KB / 5MB) | - |
 | Non-standard IAB dimensions | - (warns; fails with `--strict-dimensions`) |
+| `ad.size` missing and not inferable from the markup | - (fails for `standard` and `app`: Google Ads and CM360 reject it) |
 | Spoofed file extensions (magic-number check) | - |
 
 With `--fix`, originals are backed up to `{folder}_original.zip` so nothing is lost.

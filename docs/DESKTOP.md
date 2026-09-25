@@ -46,8 +46,14 @@ The verdict is one of:
 
 ### Repair
 
-When problems can be fixed safely, **Fix automatically** does it: injects a clickTag, adds
-a missing `ad.size` meta, rewrites `http://` links to `https://`.
+When problems can be fixed safely, **Apply auto-fixes** does it: adds a missing `ad.size`
+meta, rewrites `http://` links to `https://`, resets the page margin, and adds a clickTag.
+
+**A missing clickTag needs a click-through URL.** When a size has no click handler, a
+**Click-through URL** field appears next to the button, and the fix waits until you enter
+one - otherwise the ad would pass the check and send every click nowhere. The app remembers
+it for that folder. Google Ads and CM360 use the landing page you set on the platform
+instead; every other platform, and the preview, uses this one.
 
 **Your files are backed up first.** The original is written as `<name>_original.zip` next
 to the creative folder before anything is changed.

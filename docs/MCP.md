@@ -70,7 +70,8 @@ Same validation rules as the CLI: click handlers (clickTag, Enabler API, Exit AP
 |-----------|------|----------|---------|-------------|
 | `folderPath` | string | yes | - | Absolute path to the creative folder - a single creative, or a campaign folder with one subfolder per size |
 | `type` | string | no | `"standard"` | Ad type: `standard`, `amp`, or `app` |
-| `fix` | boolean | no | `false` | Auto-fix issues (inject ClickTag, HTTPS, ad.size). Rewrites the creative in place and backs the original up to `<folder>_original.zip` |
+| `fix` | boolean | no | `false` | Auto-fix issues (HTTPS, ad.size, page margin; a click handler only with `clickUrl`). Rewrites the creative in place and backs the original up to `<folder>_original.zip` |
+| `clickUrl` | string | no | - | With `fix`: the click-through URL for a creative that has no click handler. Without it a missing click handler is reported, not injected. Agents should ask the user for the landing page rather than invent one |
 | `strictDimensions` | boolean | no | `false` | Fail when the ad size is not an IAB standard dimension (default: warn only) |
 
 ### What the agent gets back
@@ -126,17 +127,20 @@ Two sizes are ready to hand off; the 160x600 is not, and the agent can say why.
 
 ### Fix what can be fixed safely
 
-> "Fix the clickTag in ~/ads/summer-banner and package it."
+> "Fix the clickTag in ~/ads/summer-banner and package it. Clicks go to https://brand.example/summer."
 
 ```json
-{ "folderPath": "/home/me/ads/summer-banner", "fix": true }
+{ "folderPath": "/home/me/ads/summer-banner", "fix": true, "clickUrl": "https://brand.example/summer" }
 ```
+
+Without `clickUrl`, the size with no click handler is reported as needing one and is not
+packaged - so the agent asks for the landing page instead of shipping a click to nowhere.
 
 ```json
 {
   "success": true,
   "status": "pass",
-  "fixLogs": ["index.html: Auto-Injected: ClickTag script and default click handler"],
+  "fixLogs": ["index.html: Auto-Injected: clickTag and click handler (https://brand.example/summer)"],
   "packages": [
     { "name": "300x250", "outputPath": "/home/me/ads/compliance_summer-banner.zip", "size": 469 }
   ],
