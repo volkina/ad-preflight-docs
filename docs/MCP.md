@@ -4,6 +4,8 @@ Use Ad-Preflight from MCP-compatible AI clients to validate HTML5 ad creatives b
 
 The MCP tool runs the static checks. Browser-runtime checks - JavaScript errors, blank renders, Heavy Ad Intervention risk - are [Deep Audit](DEEP.md), which runs from the CLI (`--deep`) and the desktop app.
 
+**Nothing is uploaded.** It is a local stdio process your client starts on demand: it reads the creative folder from disk, and the creative, the verdict and the fixes stay there. That is the difference from handing an agent a web validator - no file of your client's unreleased campaign is posted to a third-party form by a tool call you did not watch, and there is no account or API key in the loop.
+
 **See also:** [CLI guide](CLI.md) for full command reference · [CI/CD guide](CI-CD.md) for pipelines · [Deep Audit (Pro)](DEEP.md) for runtime checks
 
 ---

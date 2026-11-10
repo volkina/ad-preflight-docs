@@ -2,8 +2,20 @@
 
 Run your creative in a real browser before adops uploads it - and catch the rejections the standard audit can't see: runtime errors, heavy CPU, oversized loads, blank renders, and policy violations like endless animations or missing borders.
 
-**Your creative never leaves your machine.** The audit runs in a local headless browser -
-nothing about the creative is uploaded anywhere.
+**Your creative never leaves your machine - including here.** The browser is a headless Chromium
+installed on your own computer, so the creative is loaded from your disk, rendered locally, and
+the screenshots and the PDF report are written beside it. Nothing about the creative, the verdict
+or the report is uploaded anywhere, and no run is counted: a Pro licence unlocks the Deep Audit on
+a machine, not a quota of assets.
+
+That is also why the engine download is large (~300 MB): you are installing the browser, not
+renting one. A paid licence is then checked by the engine on your own machine rather than per
+run, and the machine reconnects periodically to stay licensed. A trial is stricter: a trial audit
+needs an internet connection every time it runs.
+
+Note that the creative's own requests still happen: if it loads a font, a pixel or an image from
+a CDN, the local browser fetches it exactly as the publisher's page would - which is the point,
+since reporting that waterfall back to you is one of the checks.
 
 **See also:** [CLI guide](CLI.md) for the free checks · [CI/CD guide](CI-CD.md) for pipelines
 

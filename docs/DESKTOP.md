@@ -3,6 +3,12 @@
 Check, repair and package HTML5 ad creatives without opening a terminal. Same engine as
 the CLI, same verdicts, same licence - a window instead of a command line.
 
+**Everything you check stays on this machine.** No upload, no account, no NDA, no run counter:
+folders and ZIPs are read from disk, and verdicts, fixes, archives and reports are written back
+beside them. The app itself does use the network for three things, all of them about the app and
+never about your creatives: licence activation and check-in, its own update check, and the
+anonymous usage counts you can switch off in **Settings** (see [Privacy](#privacy) below).
+
 **See also:** [CLI guide](CLI.md) for the terminal tool · [Deep Audit (Pro)](DEEP.md) for
 what the real-browser audit checks · [CI/CD guide](CI-CD.md) for pipelines
 
@@ -10,7 +16,8 @@ what the real-browser audit checks · [CI/CD guide](CI-CD.md) for pipelines
 
 ## Install
 
-Download the installer from [ad-preflight.com/download](https://ad-preflight.com/download)
+Download the installer from
+[ad-preflight.com/download/desktop/latest](https://ad-preflight.com/download/desktop/latest)
 and run it. Nothing else is required: no Node, no npm, no CLI. The app carries everything
 it needs.
 
@@ -149,3 +156,27 @@ The desktop app, the CLI and CI run the same checks and produce the same verdict
 activated in one works in the others on that machine. Use whichever fits the moment: the
 window for a creative in front of you, the [CLI](CLI.md) for a repo, the
 [pipeline](CI-CD.md) for everything else.
+---
+
+## Privacy
+
+What you check never leaves the machine. Creative folders, ZIPs and pasted ad tags are read
+locally; verdicts, repaired files, archives, screenshots and PDF reports are written back beside
+them. There is no account, no project to join, nothing retained on our side, and nothing counted
+per asset.
+
+The app uses the network for three things, none of which carries a creative or a result:
+
+| What | When | What it sends |
+|---|---|---|
+| **Licence** | Activating, checking in, releasing a seat | Your key, a hashed machine ID, OS / architecture / version, and the machine name as a label so you can tell your seats apart |
+| **Updates** | On start, and when you press **Check for updates** | An update check. With usage counts on, it adds the app version and whether this start is a first run, an update or a reopen - counts only, no identifier |
+| **Usage counts** | At most once a day, per event, while switched on | Which offers were seen or clicked, that a validation or a Deep Audit ran, and two coarse ranges about how long the app has been in use. No machine ID, no email, nothing about your files or results |
+
+Usage counts are opt-out: **Settings > "Help us do better"**. Switched off, the app sends one
+last note that it was switched off and then nothing at all, and the update check stops carrying
+the version headers.
+
+One thing is worth calling out because it is not us: **running a pasted ad tag calls the ad
+server**, exactly as a real impression would, and it may count one. That is the tag doing its job.
+Nothing in that request goes to Ad-Preflight.

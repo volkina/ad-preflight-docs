@@ -1,6 +1,10 @@
 # CLI guide
 
-Validate, fix, and package HTML5 ad creatives from the terminal - catch issues before they cause rejections on any platform.
+Preflight for HTML5 ad creatives from the terminal: validate, fix, package, report - catching the problems that cause rejections before any platform sees the files.
+
+**It all happens on your machine.** No upload, no account, no NDA, no run counter: the creative is read from the folder you point at, and the verdict, the fixes and the ZIP are written back beside it. Nothing about the creative is transmitted anywhere, which is what makes this usable on a client's unreleased campaign. (`plugin-install`, `trial`, `license --refresh`, `recover-license` and `plugin-uninstall` do talk to the licensing server.)
+
+> Looking for the per-platform verdict board (Google Ads, DV360, CM360, CM360 Studio, GAM)? That is a desktop-app feature - see [Desktop app](DESKTOP.md). The CLI reports the standard audit and, with Pro, the Deep Audit.
 
 **Supported platforms:** Google Ads · DV360 · Doubleclick · Sizmek · Adform · any IAB-standard HTML5 ad platform
 
