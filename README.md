@@ -283,7 +283,7 @@ For pipeline setup, see the [CI/CD guide](docs/CI-CD.md). For MCP clients, see [
 - [Custom specs](docs/SPECS.md) - Your publisher's or client's rules as a file (Pro and Team)
 - [Deep Audit (Pro)](docs/DEEP.md) - What `--deep` checks, install, reports, troubleshooting
 - [CI/CD guide](docs/CI-CD.md) - Machine mode, exit codes, JSON, pipeline examples
-- [GitHub Action](docs/GITHUB-ACTION.md) - Annotations, code scanning and test reports on every pull request
+- [GitHub Actions](docs/GITHUB-ACTION.md) - The CLI in a workflow step on every pull request, with code scanning and test reports (the packaged Action is not available yet)
 - [MCP setup](docs/MCP.md) - Config, `validate_ad_creative` tool, Cursor examples
 - [Changelog](CHANGELOG.md) - What changed in each release, and what to check before moving to 3.0.0
 

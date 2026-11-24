@@ -19,12 +19,9 @@ up on their next run.
   `app` types (Google Ads and CM360 reject it), and warns for `amp`.
 - **A pipeline that runs the CLI without a version gets 3.0.0 on its next run**, the
   `--fix` change above included. The examples in the 2.x CI/CD guide run
-  `npx -y @ad-preflight/cli` with no version, and the CI templates default to `latest`
-  (the GitHub Action's `version`, the GitLab template's `AD_PREFLIGHT_VERSION`). Pin
-  `@ad-preflight/cli@2.0.2` to stay on 2.x.
-- **The CI templates' `check` path needs 3.0.0.** The GitHub Action refuses `command: check`
-  with a `version` older than 3.0.0; the GitLab `.ad-preflight-check` job and the
-  `ad-preflight-check` pre-commit hook run the 3.x line.
+  `npx -y @ad-preflight/cli` with no version, which means `latest`. Pin
+  `@ad-preflight/cli@2.0.2` to stay on 2.x, or `@ad-preflight/cli@3` to take 3.x on purpose.
+  `check` and `--platforms` need 3.0.0.
 - **Copies of `AGENTS.md` and the Cursor rules that `init-rules` wrote into your repos are
   stale.** They say there is no `check` command and that `--fix` adds a clickTag on its own.
   `npx @ad-preflight/cli init-rules --force` rewrites them.
@@ -59,9 +56,10 @@ up on their next run.
 - **The page margin is checked.** A creative that does not reset `html, body { margin: 0 }`
   sits 8px off in its slot and is clipped: a warning, and `--fix` adds the reset.
 - **`package --report-html`**: a free, self-contained HTML compliance report next to the ZIP.
-- **`package --sarif` and `--junit`** reports, and **`package --watch`**.
-- **CI templates**: a GitHub Action, a GitLab CI template and pre-commit hooks (see
-  [docs/CI-CD.md](docs/CI-CD.md)).
+- **`package --sarif` and `--junit`** reports, for code scanning and test summaries, and
+  **`package --watch`**. The [CI/CD guide](docs/CI-CD.md) shows the GitHub Actions and GitLab
+  CI steps that run the CLI. A packaged GitHub Action, a GitLab template and pre-commit hooks
+  are not available yet.
 
 ### MCP server
 

@@ -1,8 +1,56 @@
 # GitHub Action
 
-Run ad-preflight on every pull request and see the findings where developers already look: an annotation on the offending line, a code-scanning alert, a summary on the job page, a test report. The creative is validated on the runner; nothing is uploaded.
+**The Action is not available yet.** The repository it runs from, `volkina/ad-preflight-action`, has not been published, so `uses: volkina/ad-preflight-action@v1` does not work. The same checks run today with a plain workflow step that calls the CLI, as below.
 
 **See also:** [CI/CD guide](CI-CD.md) for the CLI flags behind it (`--sarif`, `--junit`, exit codes) · [CLI guide](CLI.md)
+
+---
+
+## What works today: the CLI in a workflow step
+
+```yaml
+# .github/workflows/ads.yml
+name: Ads
+on:
+  pull_request:
+    paths: ['banners/**']
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write        # to upload the SARIF
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Every size must clear the platforms named. Exit code 1 fails the job.
+      - run: npx -y @ad-preflight/cli@3 check banners --platforms google-ads,dv360
+
+      # The upload-ready ZIPs, with a SARIF and a JUnit report. Exit code 1 fails the job.
+      - run: npx -y @ad-preflight/cli@3 package banners --json --sarif ad-preflight.sarif --junit ad-preflight-junit.xml > result.json
+
+      # package exits 0 when a campaign dropped a size (status "partial"): fail on that too.
+      - run: test "$(jq -r .status result.json)" = pass
+
+      # Findings as code-scanning alerts. Fork PRs get a read-only token, so skip the upload there.
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          sarif_file: ad-preflight.sarif
+          category: ad-preflight
+```
+
+The creative is checked on the runner; nothing is uploaded except the SARIF file, to your own repository's code scanning. `check` exits `1` when a platform you named fails a size or a file, and `package` exits `1` when the creative fails the standard checks; `2` is a command that cannot run (an unknown platform id, for example). `@3` keeps the job on the 3.x line. For the JSON, the exit codes and the report formats, see the [CI/CD guide](CI-CD.md).
+
+---
+
+## The Action (not available yet)
+
+The rest of this page is the Action's reference. None of it works until `volkina/ad-preflight-action` is published.
 
 The Action is a thin wrapper over the CLI's machine mode: it runs `npx @ad-preflight/cli package <path> --json --sarif ...` (or, with `command: check`, `npx @ad-preflight/cli check <path> --json ...`) and turns the result into the job's outcome. It checks nothing itself, so a verdict here is the verdict you get in a terminal with the same command.
 
@@ -156,9 +204,9 @@ How the CLI's exit codes map: **0** and `status: pass` is a pass; **0** with `st
 
 ## Other CI systems
 
-- **GitLab CI:** a ready template that publishes the findings in the merge request's test summary: [`ci/gitlab/ad-preflight.gitlab-ci.yml`](https://github.com/volkina/ad-preflight-action/blob/main/gitlab/ad-preflight.gitlab-ci.yml). Its `ad-preflight` job runs `package`; extend its `.ad-preflight-check` template for `check`, which asks for the 3.x line of the CLI.
+- **GitLab CI:** the ready GitLab template and the pre-commit hooks are published from the same repository as the Action, so they are not available yet either. Today, run the CLI in a job: see [GitLab CI](CI-CD.md#gitlab-ci) in the CI/CD guide, and publish `--junit` output with `artifacts: reports: junit:`.
 - **Anything else:** `npx @ad-preflight/cli package ./ad --sarif ad.sarif --junit ad.xml`, or `npx @ad-preflight/cli check ./ad --platforms all`, see the [CI/CD guide](CI-CD.md).
-- **Before the commit:** a pre-commit hook (`ad-preflight` for `package`, `ad-preflight-check` for `check`) and a husky/lint-staged snippet, see [Block a broken creative before it is committed](https://github.com/volkina/ad-preflight-action/blob/main/docs/pre-commit.md).
+- **Before the commit:** a git hook can run `npx -y @ad-preflight/cli@3 check <folder> --platforms <ids>`; a failing size exits `1` and stops the commit.
 
 ---
 
