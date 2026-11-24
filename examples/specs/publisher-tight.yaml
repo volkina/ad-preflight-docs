@@ -1,0 +1,52 @@
+# A publisher's spec sheet, as a file in your repo.
+#
+# This is the shape most publisher PDFs take: "we take Google display creatives, but
+# ours are stricter". So it starts from the built-in Google Ads profile and tightens it.
+#
+# Copy this file, change the numbers to match the sheet you were sent, and commit it.
+# Nothing in here runs - it is a list of limits, nothing more.
+#
+#   npx @ad-preflight/cli package ./my-ad --spec ./examples/specs/publisher-tight.yaml
+#   npx @ad-preflight/cli spec validate ./examples/specs/publisher-tight.yaml
+
+schemaVersion: 1
+name: "Northline Media - display 2026"
+description: "Northline's HTML5 display spec: Google Ads rules, but 100 KB and no GIF."
+
+# Where the numbers came from, so the next person can tell whether they are still current.
+source: "https://northline.example/advertise/html5-spec.pdf"
+verifiedOn: 2026-11-03
+
+# Everything Google Ads checks still applies. Where a rule below covers the same ground
+# (weight, file count, file types, ad.size), this file wins - Northline's 100 KB
+# replaces Google's 600 KB rather than sitting next to it.
+extends: google-ads
+
+# Breaking any of these stops the creative. Change one to `warn` to let it through with
+# a note instead - for example:
+#   severity:
+#     default: fail
+#     files.forbiddenExtensions: warn
+severity:
+  default: fail
+
+weight:
+  # "Max file size: 100 KB" on the sheet means the ZIP you upload.
+  maxZipBytes: 100KB
+
+files:
+  # "Animated GIF is not accepted."
+  forbiddenExtensions: [gif]
+
+dimensions:
+  # "Accepted sizes: 300x250, 728x90, 320x50."
+  requireAdSize: true
+  allowed: [300x250, 728x90, 320x50]
+
+click:
+  # "The clickTag must be declared in index.html as a plain URL, so our ad server can
+  # find and replace it." That is a quoted http(s) address in index.html's own script -
+  # not a clickTag assembled by code, and not one hidden in an external .js file.
+  require: [clickTagLiteralInEntry]
+  # "One click-through per creative."
+  maxExits: 1

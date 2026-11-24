@@ -1,0 +1,62 @@
+# An agency's house QA baseline: what we check on everything, whoever it is for.
+#
+# This one is deliberately platform-agnostic - it holds the things that embarrass us in
+# front of a client, not any one platform's rules. Put the platform rules in the spec
+# for that publisher (see publisher-tight.yaml), or tick the platform profiles.
+#
+# Copy this to .adpreflight/specs/house-qa.yaml and it applies to every creative in the
+# repo, with no flag to remember:
+#
+#   npx @ad-preflight/cli package ./my-ad
+#   npx @ad-preflight/cli spec list ./my-ad     # shows what will be enforced
+
+schemaVersion: 1
+name: "House QA baseline"
+description: "What every creative must clear before it leaves the studio."
+
+source: "internal - studio QA checklist"
+verifiedOn: 2026-11-10
+
+severity:
+  # Most of this blocks.
+  default: fail
+  # Except unused files: worth a note on the way out, never worth stopping a delivery
+  # at 6pm for. A designer's unused backup.jpg has never broken a campaign.
+  files.allowUnreferenced: warn
+
+weight:
+  # Nobody's slot is tighter than this, so it is a safe house limit.
+  maxZipBytes: 150KB
+  # One enormous image is the usual reason a bundle is heavy. Catch it by name.
+  maxFileBytes: 60KB
+
+files:
+  maxCount: 40
+  required: [index.html]
+  # Working files that keep ending up in the hand-off ZIP.
+  forbiddenPaths:
+    - "**/*.psd"
+    - "**/*.ai"
+    - "**/*.fla"
+    - "__MACOSX/**"
+    - "**/.DS_Store"
+    - "**/Thumbs.db"
+  # Every file in the ZIP should be one the ad actually loads (warn, see severity above).
+  allowUnreferenced: false
+
+dimensions:
+  # A creative with no ad.size gets rejected or renders at the wrong size everywhere.
+  requireAdSize: true
+
+network:
+  # One http:// reference and the ad is blocked in the browser as mixed content.
+  httpsOnly: true
+
+click:
+  # However it is built - a clickTag, Studio's Enabler, or an Exit API - a banner
+  # nobody can click on is not a banner.
+  requireAny: [clickTag, enabler, exitApi]
+  # The landing page belongs in the clickTag, where the ad server can change it.
+  # Hard-coded in the JS, it survives into the campaign nobody can re-point.
+  allowHardcodedUrls: false
+  maxExits: 1
