@@ -1,0 +1,59 @@
+# A video spec sheet, as a file.
+#
+# The other examples here are about HTML5 banners. This one is the sheet's second page:
+# what a publisher or a client asks of a video file - an .mp4 delivered on its own, not a
+# video playing inside a banner.
+#
+# Copy this file, change the numbers to match the sheet you were sent, and import it in
+# the desktop app (Your specs -> Import a spec file...). There it is one more column
+# beside Meta, TikTok and the rest, on every video you drop.
+#
+# The `package` command checks banners and does not apply these rules. It still reads
+# them, so a mistake in this file is caught by:
+#
+#   npx @ad-preflight/cli spec validate ./examples/specs/video-delivery.yaml
+#
+# Nothing in here runs - it is a list of limits, nothing more.
+
+schemaVersion: 1
+name: "Northline Media - video 2026"
+description: "Northline's pre-roll spec: H.264 in MP4, 16:9, six to thirty seconds."
+
+# Where the numbers came from, so the next person can tell whether they are still current.
+source: "email from Priya, 3 Nov"
+verifiedOn: 2026-11-03
+
+# Breaking any of these stops the file. One rule is let through with a note instead:
+# Northline "prefers" 30 fps and takes 60.
+severity:
+  default: fail
+  video.maxFps: warn
+
+video:
+  # "MP4 or MOV, H.264 video, AAC audio."
+  containers: [mp4, mov]
+  videoCodecs: [h264]
+  audioCodecs: [aac]
+
+  # "16:9 only, at least 1280x720."
+  aspectRatios: [16:9]
+  minWidth: 1280
+  minHeight: 720
+
+  # "Between 6 and 30 seconds, no heavier than 200 MB."
+  minDurationSec: 6
+  maxDurationSec: 30
+  maxFileBytes: 200MB
+
+  # "30 fps preferred."
+  maxFps: 30
+
+  # "At least 2.5 Mbps." Read from the file's header when it states one, and measured
+  # when ffmpeg is installed; with neither, the row says it was not measured.
+  minBitrateKbps: 2500
+
+  # "All spots must have audio, mixed to -23 LUFS." Loudness is measured by ffmpeg, so
+  # on a PC without it this row says "not measured" - never "pass".
+  requireAudio: true
+  loudnessLufs: -23
+  loudnessToleranceLu: 1

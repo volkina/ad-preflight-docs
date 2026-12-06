@@ -1,6 +1,6 @@
 # Ad-Preflight
 
-**Preflight for HTML5 ad creatives — validate, fix, package, report.**
+**Preflight for HTML5 ad creatives - validate, fix, package, report.**
 
 **It runs entirely on your machine or in your CI.** No upload. No account. No NDA. Unlimited
 local runs. Your files never leave your machine.
@@ -18,6 +18,17 @@ npx @ad-preflight/cli package ./my-ad --fix
 Catch the rejections before the ad server does: missing `ad.size`, no clickTag, `http://`
 references, over-weight bundles, spoofed file types - and with the Pro Deep Audit, the runtime
 faults that only show up in a browser.
+
+```bash
+npx @ad-preflight/cli check ./my-ad --platforms google-ads,dv360       # will it pass where it is going?
+npx @ad-preflight/cli check ./spot.mp4 --video-platforms meta,youtube   # a video or a still, on its own
+npx @ad-preflight/cli tag ./tag.html                                    # an ad tag, read as text
+```
+
+`check` judges HTML5 banners against Google Ads, DV360, CM360, CM360 Studio and Google Ad
+Manager, and video and stills against Meta, TikTok, YouTube, LinkedIn, Pinterest, Snapchat,
+DV360, CM360 and Google Ad Manager, each by that platform's own published rules. Free, with no
+licence: what needs one is the Deep Audit (Pro), and custom specs (Pro and Team).
 
 > **Nothing to install?** Run the free check in your browser at
 > **[ad-preflight.com](https://ad-preflight.com)** - HTML5 creatives and ad tags, no account.
@@ -71,6 +82,30 @@ npx @ad-preflight/cli package ./my-ad --fix --click-url https://brand.example/la
 
 ---
 
+## Two commands, two verdicts
+
+`package` and `check` read the same files and can answer differently about them. That is on
+purpose, and worth knowing before you wire either into a pipeline:
+
+| | `package` | `check` |
+|---|---|---|
+| What decides | The standard checks: `ad.size`, click handler, HTTPS, file types and weight, one reading for every platform | The platforms you name with `--platforms` (banners) and `--video-platforms` (video and stills), and your specs. With nothing named, the standard checks |
+| What it writes | The upload-ready ZIP of each size that passes, and with `--fix` the repaired files | Nothing in the project |
+| A campaign where one size fails | Ships the other sizes: exit `0`, `status: "partial"` | Fails the run: exit `1` |
+| Video and stills | Not judged | Judged, by `--video-platforms` |
+
+So the same creative can pass one and fail the other. A banner that loads an image from its
+own CDN passes the standard checks and fails `check --platforms google-ads`, because Google Ads
+only allows a few hosts. A banner with no clickTag fails the standard checks, which expect one,
+and can still clear a platform whose own rules do not ask for it.
+
+To package only what clears the platforms it is going to, name them to `package` too:
+`package ./campaign --platforms google-ads` builds each size that passes the standard checks,
+then removes the ZIP of any size Google Ads would refuse. Exit codes, the JSON of both
+commands and pipeline examples: [CLI guide](docs/CLI.md) and [CI/CD guide](docs/CI-CD.md).
+
+---
+
 ## What it catches - and what it fixes
 
 | Validation check | Auto-fix (`--fix`) |
@@ -92,20 +127,22 @@ With `--fix`, originals are backed up to `{folder}_original.zip` so nothing is l
 
 | Use case | How | Guide |
 |----------|-----|-------|
-| **Desktop app** | Drop a folder in a window - no terminal, no Node, same verdicts, plus a per-platform verdict board | [Desktop app](docs/DESKTOP.md) |
-| **Terminal** | `npx @ad-preflight/cli package ./ad --fix` - human-friendly output with optional browser preview | [CLI guide](docs/CLI.md) |
-| **CI/CD** | `npx @ad-preflight/cli package ./ad --json` - single JSON on stdout, exit codes 0/1/2/3, auto machine mode | [CI/CD guide](docs/CI-CD.md) |
+| **Desktop app** | Drop a folder in a window - no terminal, no Node, the same rules, with every platform side by side on one board | [Desktop app](docs/DESKTOP.md) |
+| **Terminal** | `npx @ad-preflight/cli package ./ad --fix` and `check ./ad --platforms google-ads` - human-friendly output with optional browser preview | [CLI guide](docs/CLI.md) |
+| **CI/CD** | `npx @ad-preflight/cli check ./ad --platforms all --json` or `package ./ad --json` - single JSON on stdout, exit codes 0/1/2 | [CI/CD guide](docs/CI-CD.md) |
 | **AI agents (MCP)** | `npx -y @ad-preflight/cli mcp` - Cursor, Claude Desktop and other MCP clients validate, fix and package ads through the `validate_ad_creative` tool | [MCP server](docs/MCP.md) |
 
 Same validation logic everywhere, and in every case on your own machine. Output adapts
 automatically: human-friendly in a TTY, machine-readable JSON when piped or with `--json`.
 
-**Per-platform verdicts — in the desktop app.** It judges one set of facts about your creative
-against each platform's own rules - Google Ads, DV360, Campaign Manager 360, CM360 Studio and
-Google Ad Manager - so one run tells you which platforms would take it and which would not, with
-the rule and the reason named on every row. Each rule is written from that platform's own
-published specification and re-checked against it on a dated schedule (last reviewed
-2026-10-27). This board is a desktop-app feature; the CLI does not judge per platform.
+**Per-platform verdicts, in the CLI and the desktop app.** One set of facts about your creative
+is judged against each platform's own rules - Google Ads, DV360, Campaign Manager 360, CM360
+Studio and Google Ad Manager for banners; Meta, TikTok, YouTube, LinkedIn, Pinterest, Snapchat,
+DV360, CM360 and Google Ad Manager for video and stills - so one run tells you which platforms
+would take it and which would not, with the rule, the reason and the platform's own page named
+on every row. Each rule is written from that platform's published specification and re-checked
+against it on a dated schedule. In the CLI that is `check` (`ad-preflight platforms` lists the
+ids and their sources); in the desktop app, the verdict board.
 
 ---
 
@@ -119,8 +156,11 @@ published specification and re-checked against it on a dated schedule (last revi
 | ZIP packaging (upload-ready output) | ✅ | ✅ |
 | CI/CD and MCP integration | ✅ | ✅ |
 | Local preview (publisher-style page) | ✅ | ✅ |
-| Per-platform verdict board (desktop app) | ✅ | ✅ |
+| Per-platform verdicts: 5 banner and 9 video and image platforms (`check`, desktop board) | ✅ | ✅ |
+| Video and stills delivered on their own (`check --video-platforms`) | ✅ | ✅ |
+| Ad tag check, read as text (`tag`) | ✅ | ✅ |
 | Unlimited runs - no account, no asset counter | ✅ | ✅ |
+| Custom specs: your publisher's or client's rules (`--spec`, `.adpreflight/specs`) | - | ✅ Pro and Team |
 | Deep Audit in a real browser (`--deep`) | - | ✅ |
 | Runtime JavaScript error detection (with file:line) | - | ✅ |
 | CPU profiling & Google Heavy Ad risk (low-end device emulation) | - | ✅ |
@@ -129,9 +169,11 @@ published specification and re-checked against it on a dated schedule (last revi
 | Animation limit (30s) & auto-redirect/popup detection | - | ✅ |
 | Multi-size pack reports + shareable PDF report (`--report`) | - | ✅ |
 
-Everything in the Free column is free forever, with no account and no run limit. **Pro is the
-runtime Deep Audit - that one thing**, and it is also local, in a headless Chromium on your own
-computer. Nothing else moves behind the licence.
+Everything in the Free column is free forever, with no account and no run limit: the platform
+verdicts, video and stills, and the tag check included. **Pro is the runtime Deep Audit**, and
+it is also local, in a headless Chromium on your own computer. Custom specs are part of Pro and
+Team, in the CLI exactly as in the desktop app: a run that applies one needs a licence
+activated on that machine.
 
 > **Get started free. Upgrade when you need runtime validation.**
 >
@@ -156,15 +198,17 @@ features are free forever. Full guide: [Deep Audit](docs/DEEP.md).
 
 Being exact about this is the point - it is what lets the tool through a security review.
 
-**Your creative never leaves your machine.** The audit, `--fix`, ZIP packaging, `preview`, the
-MCP server and the Deep Audit all run locally and send us nothing: not a creative, not a file
-name, not a verdict, not a report. The CLI carries no telemetry.
+**Your creative never leaves your machine.** The audit, `--fix`, ZIP packaging, `check`,
+`platforms`, `doctor`, `tag`, `preview`, the MCP server and the Deep Audit all run locally and
+send us nothing: not a creative, not a file name, not a verdict, not a report. `check --measure`
+runs the ffprobe and ffmpeg installed on your own machine. The CLI carries no telemetry.
 
 That is a statement about what is *transmitted*, not a claim that the tool runs with the network
 off. Two things do reach out while you work, and neither sends us anything: a creative that
 references a remote font, pixel or asset still fetches it from that host during `preview` and the
 Deep Audit - as it would in the publisher's page, which is why the Deep Audit reports those
-requests back to you - and the desktop app's ad-tag check calls the ad server the tag names.
+requests back to you - and the desktop app's ad-tag check calls the ad server the tag names. The
+CLI's `tag` does not: it reads the tag as text and fetches nothing.
 
 **Uses the network, and only these:**
 
@@ -234,10 +278,14 @@ For pipeline setup, see the [CI/CD guide](docs/CI-CD.md). For MCP clients, see [
 ## Documentation
 
 - [Desktop app](docs/DESKTOP.md) - Install, licence and seats, Deep Audit, reports
-- [CLI guide](docs/CLI.md) - Commands, options, examples, local preview
+- [CLI guide](docs/CLI.md) - Commands, options, `package` and `check`, examples, local preview
+- [Video and stills](docs/MEDIA.md) - The nine video and image platforms, what needs `--measure`
+- [Custom specs](docs/SPECS.md) - Your publisher's or client's rules as a file (Pro and Team)
 - [Deep Audit (Pro)](docs/DEEP.md) - What `--deep` checks, install, reports, troubleshooting
-- [CI/CD guide](docs/CI-CD.md) - Machine mode, exit codes, JSON schema, pipeline examples
+- [CI/CD guide](docs/CI-CD.md) - Machine mode, exit codes, JSON, pipeline examples
+- [GitHub Actions](docs/GITHUB-ACTION.md) - The CLI in a workflow step on every pull request, with code scanning and test reports (the packaged Action is not available yet)
 - [MCP setup](docs/MCP.md) - Config, `validate_ad_creative` tool, Cursor examples
+- [Changelog](CHANGELOG.md) - What changed in each release, and what to check before moving to 3.0.0
 
 ---
 

@@ -1,32 +1,38 @@
-# MCP server
+# MCP setup
 
-Use Ad-Preflight from MCP-compatible AI clients to validate HTML5 ad creatives before upload. The server runs on your machine and checks clickTag and exit handlers, `ad.size`, assets and references, HTTPS, file types, file-size budgets and ZIP packaging - and can apply the safe auto-fixes.
+Let AI agents preflight HTML5 ad creatives - validate, fix, package - without leaving the editor.
+ad-preflight runs as an MCP server in Cursor (or any MCP-compatible client) and gives the agent
+the standard audit of `package`: IAB sizes, click handlers (clickTag, Enabler, Exit API),
+ad.size, HTTPS, file types and weight.
 
-The MCP tool runs the static checks. Browser-runtime checks - JavaScript errors, blank renders, Heavy Ad Intervention risk - are [Deep Audit](DEEP.md), which runs from the CLI (`--deep`) and the desktop app.
-
-**Nothing is uploaded.** It is a local stdio process your client starts on demand: it reads the creative folder from disk, and the creative, the verdict and the fixes stay there. That is the difference from handing an agent a web validator - no file of your client's unreleased campaign is posted to a third-party form by a tool call you did not watch, and there is no account or API key in the loop.
+**The server runs on your machine and nothing is uploaded.** It is a local stdio process your
+editor starts on demand: it reads the creative folder from disk, and the creative, the verdict and
+the fixes stay there. That is the difference from handing an agent a web validator - no file of
+your client's unreleased campaign is posted to a third-party form by a tool call you did not
+watch, and there is no API key or account in the loop.
 
 **See also:** [CLI guide](CLI.md) for full command reference · [CI/CD guide](CI-CD.md) for pipelines · [Deep Audit (Pro)](DEEP.md) for runtime checks
 
 ---
 
-## Start the server
+## How it works
 
-Requires Node.js 22 or 24. There is nothing to install first - the client starts the server through npx:
+- Exposes one tool: **`validate_ad_creative`** - validates and optionally auto-fixes an HTML5 ad creative
+- Also registers two prompts (`analyze_ad`, `fix_ad`) and three reference resources (platform specifications, file size limits, allowed file types) - your MCP client lists them alongside the tool
+- Runs over stdio - Cursor starts it on demand, no separate server process
+- Same validation rules as the CLI's `package`: click handlers (clickTag, Enabler API, Exit API), ad.size meta, HTTPS, file types, size limits, IAB dimensions
 
-```bash
-npx -y @ad-preflight/cli mcp
-```
-
-The server speaks MCP over stdio. Your client launches it when needed and stops it when done; there is no port and no background service. With a global install (`npm install -g @ad-preflight/cli`) the same server is `ad-preflight mcp`.
-
-MCP Registry name: `com.ad-preflight/mcp`.
+The tool gives `package`'s verdict, on the standard checks. The per-platform verdicts (five banner platforms, nine video and image platforms), video and stills, and ad tags are CLI commands: an agent that can run a shell gets them from `npx @ad-preflight/cli check <path> --platforms ... --json` and `npx @ad-preflight/cli tag <file> --json`. The two verdicts can differ about the same creative: see the [CLI guide](CLI.md#two-commands-two-verdicts).
 
 ---
 
-## Client configuration
+## Configuration
 
-Most clients take the same `mcpServers` block - Cursor reads it from `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global), Claude Desktop from `claude_desktop_config.json`:
+Add ad-preflight to your MCP config: `.cursor/mcp.json` (project-level) or `~/.cursor/mcp.json` (global).
+
+### Recommended (npx)
+
+Works whether the package is installed locally or not:
 
 ```json
 {
@@ -39,11 +45,9 @@ Most clients take the same `mcpServers` block - Cursor reads it from `.cursor/mc
 }
 ```
 
-**Restart the client after changing the config.**
-
 ### Alternative (explicit path)
 
-Use when the package is installed in the project and you want to avoid npx:
+Use when you prefer a fixed install path or want to avoid npx:
 
 ```json
 {
@@ -56,127 +60,87 @@ Use when the package is installed in the project and you want to avoid npx:
 }
 ```
 
+**Restart Cursor after changing the config.**
+
 ---
 
-## What the server exposes
+## Tool: `validate_ad_creative`
 
-- **Tool `validate_ad_creative`** - validates one creative or a whole campaign folder, packages every size that passes, and optionally auto-fixes
-- **Prompts** `analyze_ad` and `fix_ad` - ready-made requests your client can offer
-- **Resources** - the rules the tool checks against: `ad-specs://platform-specifications`, `ad-specs://file-size-limits`, `ad-specs://allowed-file-types`
-
-Same validation rules as the CLI: click handlers (clickTag, Enabler API, Exit API), ad.size meta, HTTPS, file types, size limits, IAB dimensions.
-
-### `validate_ad_creative` parameters
+Runs the standard audit of `package` on an HTML5 ad creative and packages every size that
+passes into its own upload-ready ZIP. Its verdict is the standard audit's, not a platform's.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `folderPath` | string | yes | - | Absolute path to the creative folder - a single creative, or a campaign folder with one subfolder per size |
+| `folderPath` | string | yes | - | Absolute path to the creative folder - a single creative, or a campaign folder with one subfolder per size - or to a `.zip` of it |
 | `type` | string | no | `"standard"` | Ad type: `standard`, `amp`, or `app` |
 | `fix` | boolean | no | `false` | Auto-fix issues (HTTPS, ad.size, page margin; a click handler only with `clickUrl`). Rewrites the creative in place and backs the original up to `<folder>_original.zip` |
-| `clickUrl` | string | no | - | With `fix`: the click-through URL for a creative that has no click handler. Without it a missing click handler is reported, not injected. Agents should ask the user for the landing page rather than invent one |
+| `clickUrl` | string | no | - | With `fix`: the landing page for a creative that has no click handler. Without it a missing click handler is reported, never invented |
 | `strictDimensions` | boolean | no | `false` | Fail when the ad size is not an IAB standard dimension (default: warn only) |
+| `specs` | string[] | no | - | Custom spec files to enforce too, as absolute paths. The repo's own `.adpreflight/specs` always apply. Needs a Pro or Team licence (below) |
 
-### What the agent gets back
+### What it writes
+
+The tool is not read-only, and its MCP hints say so (`readOnlyHint: false`,
+`destructiveHint: true`, `idempotentHint: false`, `openWorldHint: false`):
+
+- every run that passes writes its ZIPs next to the creative (or next to the `.zip` given),
+  replacing ZIPs of the same name;
+- with `fix`, it rewrites the creative's own files in place, after backing them up to
+  `<folder>_original.zip`. A second `fix` run replaces that backup with the already-fixed
+  files, so keep the first one if you need the original;
+- a `.zip` is extracted under `~/.ad-preflight/unzipped` first, replacing the previous
+  extraction of the same ZIP.
+
+It makes no network request: it reads the creative and, when a spec applies, the licence on
+this machine.
+
+### Custom specs need Pro or Team
+
+A spec is a publisher's or client's own rules ([SPECS.md](SPECS.md)). As in the CLI and the
+desktop app, applying one needs a Pro or Team licence (or a trial that has not ended) on the
+machine. Without one, a call that would apply a spec - named in `specs`, or found in a
+`.adpreflight/specs` folder - is refused as a tool error, with the same sentence the CLI
+prints, and nothing is packaged or fixed. The spec is never dropped quietly. The tool always
+applies the repo's specs; to run without them, the CLI's `package` and `check` take
+`--no-repo-specs`.
+
+### What the agent sees
+
+The tool returns a structured result the agent can act on:
 
 | Field | Meaning |
 |---|---|
-| `success` | `true` only when every size passed. `false` means at least one size must not be uploaded |
-| `status` | `pass` (every size packaged), `partial` (some sizes packaged, others failed and were skipped) or `fail` (no usable output) |
-| `issues` | Blocking problems, prefixed with the size they belong to |
+| `success` | `true` only when every size passed and was packaged. `false` means at least one size must not be uploaded |
+| `status` | `pass`, `partial` (some sizes packaged, others failed and were skipped) or `fail` |
+| `issues` | Blocking problems that made validation fail, including why each skipped size was skipped |
 | `warnings` | Non-blocking problems worth reviewing |
 | `fixLogs` | What was changed when `fix` was `true` |
 | `packages` | Every ZIP produced - one entry per size for a multi-size campaign |
 | `packagesSkipped` | Sizes that failed validation and produced no ZIP |
 | `originalZipPath` | Backup of the pre-fix creative (only when `fix` was `true`) |
-| `error` | Set when the run could not complete at all (for example, the folder does not exist) |
+| `error` | Set when the run could not produce a verdict |
 | `logs` | Progress messages from the run |
 
 A creative that fails validation is a normal answer, not a tool error: the agent gets
-`success: false` plus the findings. Tool errors are reserved for runs that can't produce a
-verdict at all.
+`success: false` plus the findings. Tool errors (`isError`) are reserved for runs that can't
+produce a verdict at all: the folder doesn't exist, a spec file can't be read, or a spec was
+refused for want of a licence.
 
 ---
 
-## Examples
+## Example prompts
 
-The results below are real output with `logs` and empty fields left out; only the paths are changed.
+Once MCP is configured, ask the agent naturally:
 
-### Check a campaign before handoff
+| Prompt | What happens |
+|--------|-------------|
+| "Validate this ad creative" | Runs validation only (`fix: false`) |
+| "Check and fix issues in this ad" | Validates and auto-fixes (`fix: true`) |
+| "Validate this AMP ad" | Validates with `type: "amp"` |
+| "Validate every size in this campaign" | Validates each size subfolder and reports which ones passed |
+| "Is this ad ready for Google Ads?" | Runs the standard checks. Google Ads' own rules are `check --platforms google-ads` in the CLI |
 
-> "Check every size in ~/ads/spring-sale before I send it to AdOps."
-
-```json
-{ "folderPath": "/home/me/ads/spring-sale" }
-```
-
-```json
-{
-  "success": false,
-  "status": "partial",
-  "issues": [
-    "160x600: index.html: Missing: ClickTag or click handler",
-    "160x600: index.html: Issue: Mixed Content/HTTP links found (1 instances)"
-  ],
-  "packages": [
-    { "name": "300x250", "outputPath": "/home/me/ads/spring-sale/300x250-standard.zip", "size": 1002 },
-    { "name": "728x90", "outputPath": "/home/me/ads/spring-sale/728x90-standard.zip", "size": 1001 }
-  ],
-  "packagesSkipped": ["160x600"]
-}
-```
-
-Two sizes are ready to hand off; the 160x600 is not, and the agent can say why.
-
-### Fix what can be fixed safely
-
-> "Fix the clickTag in ~/ads/summer-banner and package it. Clicks go to https://brand.example/summer."
-
-```json
-{ "folderPath": "/home/me/ads/summer-banner", "fix": true, "clickUrl": "https://brand.example/summer" }
-```
-
-Without `clickUrl`, the size with no click handler is reported as needing one and is not
-packaged - so the agent asks for the landing page instead of shipping a click to nowhere.
-
-```json
-{
-  "success": true,
-  "status": "pass",
-  "fixLogs": ["index.html: Auto-Injected: clickTag and click handler (https://brand.example/summer)"],
-  "packages": [
-    { "name": "300x250", "outputPath": "/home/me/ads/compliance_summer-banner.zip", "size": 469 }
-  ],
-  "originalZipPath": "/home/me/ads/summer-banner_original.zip"
-}
-```
-
-The creative is rewritten in place; the untouched original is in `summer-banner_original.zip`.
-
-### Check an AMP ad against IAB sizes
-
-> "Is ~/ads/amp-hero a valid AMP ad, and is it a standard size?"
-
-```json
-{ "folderPath": "/home/me/ads/amp-hero", "type": "amp", "strictDimensions": true }
-```
-
-`type: "amp"` applies the AMP budgets and rules; `strictDimensions` turns a non-IAB size from a warning into a failure. The result has the same shape as above.
-
----
-
-## What stays on your machine
-
-- The server reads the folder you pass and writes ZIPs on your disk: next to a single creative, or inside a campaign folder. With `fix`, it rewrites files in place and writes the `_original.zip` backup first.
-- `validate_ad_creative` makes no network requests. Creative HTML, images, scripts and campaign files are never uploaded to Ad-Preflight or anyone else.
-- The only network traffic is npx fetching `@ad-preflight/cli` from npm.
-
----
-
-## MCP, CLI and desktop app
-
-- **One package.** The MCP server ships inside `@ad-preflight/cli`; `ad-preflight mcp` is one of its subcommands. The tool runs the same engine as `ad-preflight package` and reports the same verdict as `package --json`.
-- **The CLI** adds local preview, CI/CD exit codes and Deep Audit (`--deep` with a Pro or Team key, plus a shareable PDF report) - see the [CLI guide](CLI.md).
-- **The desktop app** is a separate Windows download from [ad-preflight.com](https://ad-preflight.com/) with the same checks, Deep Audit and licence, in a window instead of a terminal - see [Desktop app](DESKTOP.md).
+The agent calls `validate_ad_creative` with the appropriate parameters based on your prompt.
 
 ---
 
@@ -206,7 +170,6 @@ instructions only - you still need the MCP config above for the tool itself to w
 
 | Problem | Solution |
 |---------|----------|
-| Tool not appearing | Restart the client after editing its MCP config |
-| Server fails to start | Check `node --version` - the supported versions are Node.js 22 and 24 |
+| Tool not appearing in Cursor | Restart Cursor after editing `.cursor/mcp.json` |
 | Wrong path error (node variant) | Verify the path to `mcp-server.js` is correct from your project root. Use the npx config to avoid path issues |
-| Want CLI fallback instead | Run `npx @ad-preflight/cli package ./ad --json` and parse the output. See [CI/CD guide](CI-CD.md) |
+| Want CLI fallback instead | Run `npx @ad-preflight/cli package ./ad --json`, or `check ./ad --platforms all --json`, and parse the output. See [CI/CD guide](CI-CD.md) |
